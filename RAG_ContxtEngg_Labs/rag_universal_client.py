@@ -67,13 +67,27 @@ def get_anthropic_api_key() -> str:
         return ""
     return key
 
+def get_anthropic_messages_url() -> str:
+    """Resolves the Messages endpoint from ANTHROPIC_BASE_URL (accepts host, /v1, or full /v1/messages)."""
+    base = os.environ.get("ANTHROPIC_BASE_URL", "").strip().rstrip("/")
+    if not base:
+        load_rag_env()
+        base = os.environ.get("ANTHROPIC_BASE_URL", "").strip().rstrip("/")
+    if not base:
+        base = "https://api.anthropic.com"
+    if base.endswith("/v1/messages"):
+        return base
+    if base.endswith("/v1"):
+        return base + "/messages"
+    return base + "/v1/messages"
+
 def get_llm_config() -> Dict[str, Any]:
     load_rag_env()
     key = get_anthropic_api_key()
     return {
         "anthropic_key_configured": bool(key),
         "anthropic_key_masked": f"{key[:8]}...{key[-4:]}" if key else "NOT_CONFIGURED",
-        "anthropic_model": os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-4-6"),
+        "anthropic_model": os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-5-gama"),
         "ollama_base_url": os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434"),
         "ollama_fast_model": os.environ.get("OLLAMA_FAST_MODEL", "llama3.2:1b"),
         "ollama_reasoning_model": os.environ.get("OLLAMA_REASONING_MODEL", "qwen3.8:27b"),
@@ -87,7 +101,7 @@ def get_rag_data_dir() -> Path:
     Returns the canonical, verified Path to data/sample_documents containing turbomachinery_manual.md.
     """
     candidates = [
-        Path(r"c:\Users\jadid\Desktop\MyWork\Techademy\UST\RAG_ContxtEngg_Labs\data\sample_documents"),
+        Path(r"C:\Users\Administrator\Downloads\USTAssignmentsDeepa\RAG_ContxtEngg_Labs\data\sample_documents"),
         Path(__file__).parent / "UST" / "RAG_ContxtEngg_Labs" / "data" / "sample_documents",
         Path(__file__).parent / "RAG_ContxtEngg_Labs" / "data" / "sample_documents",
         Path(__file__).parent / "data" / "sample_documents",
@@ -107,7 +121,7 @@ def get_rag_data_dir() -> Path:
                 return p.resolve()
         except Exception:
             pass
-    return Path(r"c:\Users\jadid\Desktop\MyWork\Techademy\UST\RAG_ContxtEngg_Labs\data\sample_documents")
+    return Path(r"C:\Users\Administrator\Downloads\USTAssignmentsDeepa\RAG_ContxtEngg_Labs\data\sample_documents")
 
 # ------------------------------------------------------------------------------
 # 3. REAL LLM GENERATION: ANTHROPIC PRIMARY WITH OLLAMA BACKUP (NO CANNED TEXT)
@@ -133,7 +147,7 @@ def call_rag_llm(
     if anthropic_key:
         t0 = time.time()
         try:
-            url = "https://api.anthropic.com/v1/messages"
+            url = get_anthropic_messages_url()
             headers = {
                 "x-api-key": anthropic_key,
                 "anthropic-version": "2023-06-01",
@@ -142,7 +156,7 @@ def call_rag_llm(
             body = {
                 "model": target_anthropic_model,
                 "max_tokens": max_tokens,
-                "temperature": temperature,
+                #"temperature": temperature,
                 "system": system_prompt,
                 "messages": [{"role": "user", "content": prompt}],
             }
@@ -236,7 +250,7 @@ def call_rag_vision(
     if anthropic_key:
         t0 = time.time()
         try:
-            url = "https://api.anthropic.com/v1/messages"
+            url = get_anthropic_messages_url()
             headers = {
                 "x-api-key": anthropic_key,
                 "anthropic-version": "2023-06-01",
